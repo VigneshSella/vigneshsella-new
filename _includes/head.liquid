@@ -90,6 +90,11 @@
   <script>
     initTheme();
   </script>
+{% else %}
+  <script>
+    const determineThemeSetting = () => 'light';
+    const determineComputedTheme = () => 'light';
+  </script>
 {% endif %}
 
 {% if page.map %}
