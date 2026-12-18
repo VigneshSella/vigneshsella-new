@@ -133,8 +133,8 @@ ninja.data = [{
           description: "Real-time control systems for a simulated quadcopter and two-wheeled robot using state-space dynamics, LQR, and hill-climbing optimization.",
           section: "Projects",handler: () => {
               window.location.href = "/projects/control-optimization/";
-            },},{id: "projects-lecturegpt-an-open-source-gpt-3-based-ai-assistant",
-          title: 'LectureGPT: an open-source GPT-3 based AI-assistant',
+            },},{id: "projects-lecturegpt-an-open-source-gpt-neo-based-ai-assistant",
+          title: 'LectureGPT: an open-source GPT-Neo based AI-assistant',
           description: "A LLM fine-tuned on course lecture notes with retrieval augmented generation, creating a conversational AI-assistant for students to ask specific questions about their course material.",
           section: "Projects",handler: () => {
               window.location.href = "/projects/lecturegpt/";
