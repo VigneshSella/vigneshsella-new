@@ -48,16 +48,76 @@ ninja.data = [{
             window.location.href = "/blog/2025/google-x-moonshot/";
           
         },
-      },{id: "news-joining-x-the-moonshot-factory-as-an-ai-ml-resident",
+      },{id: "news-french-merit-award",
+          title: 'French Merit Award',
+          description: "",
+          section: "News",handler: () => {
+              window.location.href = "/news/2019-04-french-merit-award/";
+            },},{id: "news-student-sustainability-grant",
+          title: 'Student Sustainability Grant',
+          description: "",
+          section: "News",handler: () => {
+              window.location.href = "/news/2019-10-student-sustainability-grant/";
+            },},{id: "news-research-support-grant",
+          title: 'Research Support Grant',
+          description: "",
+          section: "News",handler: () => {
+              window.location.href = "/news/2019-11-research-support-grant/";
+            },},{id: "news-william-r-schowalter-scholarship",
+          title: 'William R. Schowalter Scholarship',
+          description: "",
+          section: "News",handler: () => {
+              window.location.href = "/news/2020-02-schowalter/";
+            },},{id: "news-aiaa-propulsion-and-energy-2020-forum",
+          title: 'AIAA Propulsion and Energy 2020 Forum',
+          description: "",
+          section: "News",handler: () => {
+              window.location.href = "/news/2020-08-aiaa-propulsion-energy/";
+            },},{id: "news-uiuc-aerospace-engineering-article",
+          title: 'UIUC Aerospace Engineering article',
+          description: "",
+          section: "News",handler: () => {
+              window.location.href = "/news/2020-08-uiuc-aerospace-article/";
+            },},{id: "news-aiaa-scitech-2023",
+          title: 'AIAA SciTech 2023',
+          description: "",
+          section: "News",handler: () => {
+              window.location.href = "/news/2023-01-aiaa-scitech/";
+            },},{id: "news-wccm-2024",
+          title: 'WCCM 2024',
+          description: "",
+          section: "News",handler: () => {
+              window.location.href = "/news/2024-07-wccm/";
+            },},{id: "news-more24",
+          title: 'MORe24',
+          description: "",
+          section: "News",handler: () => {
+              window.location.href = "/news/2024-09-more24/";
+            },},{id: "news-aiaa-scitech-2025",
+          title: 'AIAA SciTech 2025',
+          description: "",
+          section: "News",handler: () => {
+              window.location.href = "/news/2025-01-aiaa-scitech/";
+            },},{id: "news-joining-x-the-moonshot-factory-as-an-ai-ml-resident",
           title: 'Joining X, the Moonshot Factory as an AI/ML Resident!',
           description: "",
-          section: "News",},{id: "news-published-a-journal-article-in-the-springer-nature-journal-of-machine-learning-for-computational-science-and-engineering-special-issue",
+          section: "News",},{id: "news-google-belonging-award",
+          title: 'Google Belonging Award',
+          description: "",
+          section: "News",handler: () => {
+              window.location.href = "/news/2025-04-google-belonging-award/";
+            },},{id: "news-published-a-journal-article-in-the-springer-nature-journal-of-machine-learning-for-computational-science-and-engineering-special-issue",
           title: 'Published a journal article in the Springer Nature Journal of Machine Learning for...',
           description: "",
           section: "News",},{id: "news-officially-a-phd-candidate",
           title: 'Officially a PhD Candidate!',
           description: "",
-          section: "News",},{id: "projects-optimal-control-of-quadcopters-and-robonauts",
+          section: "News",},{id: "news-aiaa-scitech-2027-best-paper-award-finalist",
+          title: 'AIAA SciTech 2027 Best Paper Award finalist',
+          description: "",
+          section: "News",handler: () => {
+              window.location.href = "/news/2026-12-scitech-2027-finalist/";
+            },},{id: "projects-optimal-control-of-quadcopters-and-robonauts",
           title: 'Optimal Control of Quadcopters and Robonauts',
           description: "Real-time control systems for a simulated quadcopter and two-wheeled robot using state-space dynamics, LQR, and hill-climbing optimization.",
           section: "Projects",handler: () => {
