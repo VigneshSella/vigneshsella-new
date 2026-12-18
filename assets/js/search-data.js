@@ -37,7 +37,18 @@ ninja.data = [{
           handler: () => {
             window.location.href = "/cv/";
           },
-        },{id: "post-joining-google-x-the-moonshot-factory-as-an-ai-resident",
+        },{id: "post-interactive-cylinder-wake-demo-with-mf-opinf",
+        
+          title: "Interactive cylinder wake demo with MF-OpInf",
+        
+        description: "Reduced-order models of flow past a cylinder from MF-OpInf (AIAA SciTech 2027), running live in the browser.",
+        section: "Posts",
+        handler: () => {
+          
+            window.location.href = "/blog/2026/mf-opinf-cylinder-wake-demo/";
+          
+        },
+      },{id: "post-joining-google-x-the-moonshot-factory-as-an-ai-resident",
         
           title: "Joining Google X, the Moonshot Factory as an AI Resident",
         
@@ -127,11 +138,6 @@ ninja.data = [{
           description: "A LLM fine-tuned on course lecture notes with retrieval augmented generation, creating a conversational AI-assistant for students to ask specific questions about their course material.",
           section: "Projects",handler: () => {
               window.location.href = "/projects/lecturegpt/";
-            },},{id: "projects-multifidelity-linear-regression-mflr-demo",
-          title: 'Multifidelity Linear Regression (MFLR) Demo',
-          description: "Live interactive visualization of the surface pressure field upon a hypersonic vehicle, calculated on-the-fly by MFLR methods.",
-          section: "Projects",handler: () => {
-              window.location.href = "/projects/mflr-demo/";
             },},{id: "projects-development-of-a-nytrox-paraffin-hybrid-rocket-engine",
           title: 'Development of a Nytrox-Paraffin Hybrid Rocket Engine',
           description: "Student-led project to develop a hybrid rocket engine using a novel Nytrox-paraffin oxidizer and fuel combination, featured in the news.",
@@ -196,30 +202,4 @@ ninja.data = [{
         handler: () => {
           window.open("/feed.xml", "_blank");
         },
-      },{
-      id: 'light-theme',
-      title: 'Change theme to light',
-      description: 'Change the theme of the site to Light',
-      section: 'Theme',
-      handler: () => {
-        setThemeSetting("light");
-      },
-    },
-    {
-      id: 'dark-theme',
-      title: 'Change theme to dark',
-      description: 'Change the theme of the site to Dark',
-      section: 'Theme',
-      handler: () => {
-        setThemeSetting("dark");
-      },
-    },
-    {
-      id: 'system-theme',
-      title: 'Use system default theme',
-      description: 'Change the theme of the site to System Default',
-      section: 'Theme',
-      handler: () => {
-        setThemeSetting("system");
-      },
-    },];
+      },];
