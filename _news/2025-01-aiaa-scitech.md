@@ -6,4 +6,4 @@ inline: false
 related_posts: false
 ---
 
-Presented "Improving neural network efficiency with multifidelity and dimensionality reduction techniques" at AIAA SciTech 2025.
+Presented "Improving Neural Network Efficiency With Multifidelity and Dimensionality Reduction Techniques" at AIAA SciTech 2025.

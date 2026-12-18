@@ -6,4 +6,4 @@ inline: false
 related_posts: false
 ---
 
-"Multifidelity Operator Inference for dynamical systems" was selected as a Best Paper Award finalist at AIAA SciTech 2027.
+"Multifidelity Operator Inference for Dynamical Systems" was selected as a Best Paper Award finalist at AIAA SciTech 2027.

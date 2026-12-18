@@ -6,4 +6,4 @@ inline: false
 related_posts: false
 ---
 
-Presented "Development of a Nytrox-paraffin hybrid rocket engine" at the AIAA Propulsion and Energy 2020 Forum.
+Presented "Development of a Nytrox-Paraffin Hybrid Rocket Engine" at the AIAA Propulsion and Energy 2020 Forum.
