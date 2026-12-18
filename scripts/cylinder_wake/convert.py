@@ -64,15 +64,38 @@ ia = int(np.argmin(np.abs(params - REF_PARAM)))
 assert abs(params[ia] - REF_PARAM) < 1e-12
 cmax = float(man["colors"]["speed"][2])
 
-# ---------------------------------------------------------------- HF reference frames (a = 0.15)
+# ---------------------------------------------------------------- HF reference frames
 hf = load("hf_speed_a0.15.npy")
 hf16 = hf.astype("<f2").astype(np.float64)
 hf_err = float(np.abs(hf16 - hf).max() / cmax)
 hf_dtype = "f2" if hf_err < F16_LIMIT else "f4"
 write("hf_speed", hf, hf_dtype)
 
+# Optional per-parameter HF speed frames (lazy-loaded by the viewer).
+hf_by_param = []
+hf_f16_errs = {}
+for i, a in enumerate(params):
+    if i == ia:
+        hf_by_param.append(index["files"]["hf_speed"])
+        hf_f16_errs[str(float(a))] = hf_err
+        continue
+    name = f"hf_speed_a{float(a):g}.npy"
+    if float(a) == 0.0 and not (SRC / name).exists():
+        name = "hf_speed_a0.0.npy"
+    p = SRC / name
+    if not p.exists():
+        hf_by_param.append(None)
+        continue
+    arr = np.load(p)
+    err = float(np.abs(arr.astype("<f2").astype(np.float64) - arr).max() / cmax)
+    dt = "f2" if err < F16_LIMIT else "f4"
+    out_name = f"{p.stem}.bin"
+    np.ascontiguousarray(arr, dtype=np.dtype(dt).newbyteorder("<")).tofile(OUT / out_name)
+    hf_by_param.append({"file": out_name, "dtype": np.dtype(dt).name, "shape": list(arr.shape)})
+    hf_f16_errs[str(float(a))] = err
+
 # ---------------------------------------------------------------- reduced models
-report = {"hf_speed": hf_err}
+report = {"hf_speed": hf_err, "hf_speed_by_param": hf_f16_errs}
 models = {}
 for m in MODELS:
     V = load(f"basis_{m}.npy")[perm]
@@ -122,6 +145,7 @@ index.update(
         "error_times": {"start": float(etimes[0]), "step": float(etimes[1] - etimes[0]), "count": int(len(etimes))},
         "error": man["error"],
         "hf_frames": {"start": 4.0, "step": 0.1, "count": int(hf.shape[0])},
+        "hf_speed_by_param": hf_by_param,
         "windows": [["training", 4, 6], ["validation", 6, 10], ["prediction", 10, 20]],
         "colors": {"map": man["colors"]["speed"][0], "min": float(man["colors"]["speed"][1]), "max": cmax},
         "geometry": {"center": geo["center"], "radius": geo["radius"], "window": geo["domain_and_plot_window"]},

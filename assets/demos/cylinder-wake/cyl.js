@@ -294,6 +294,8 @@
       D = null,
       loading = null,
       trajCache = new Map(),
+      hfCache = new Map(),
+      hfPending = new Map(),
       activeTraj = { hf_opinf: null, mf: null },
       unavailableDrawn = [false, false, false],
       frame = Math.round((10 - T0) / DT_FRAME),
@@ -309,6 +311,8 @@
 
     const alloc = () => (allocs.find((r) => r.checked) || allocs[0]).value;
     const viewMode = () => (views.find((r) => r.checked)?.value === "error" ? "error" : "field");
+    const hfEntry = (a) =>
+      index && index.hf_speed_by_param ? index.hf_speed_by_param[a] : index && a === index.ref_param_index ? index.files.hf_speed : null;
     const resetUnavailable = () => {
       unavailableDrawn[0] = unavailableDrawn[1] = unavailableDrawn[2] = false;
     };
@@ -321,7 +325,6 @@
       mfLegend.textContent = NAMES[m];
     };
     const aIndex = () => +psel.value;
-    const isRef = () => index && aIndex() === index.ref_param_index;
     const dark = () => document.documentElement.getAttribute("data-theme") === "dark";
     let cachedInk = "#000",
       cachedBgPacked = 0xffffffff;
@@ -379,9 +382,11 @@
           );
           nodal = new Float32Array(D.nNodes);
           hfNodal = new Float32Array(D.nNodes);
+          hfCache.set(index.ref_param_index, D.hf);
           solve();
           status.textContent = "";
           resize();
+          ensureHf(aIndex());
         })().catch((e) => {
           status.textContent = "data failed to load";
           console.error(e);
@@ -399,6 +404,38 @@
         trajCache.set(key, q);
       }
       return q;
+    }
+
+    function ensureHf(a) {
+      if (!D || !index || hfCache.has(a)) return Promise.resolve(hfCache.get(a) || null);
+      if (hfPending.has(a)) return hfPending.get(a);
+      const entry = hfEntry(a);
+      if (!entry) return Promise.resolve(null);
+      if (aIndex() === a) status.textContent = "loading HF FOM";
+      const job = fetch(base + entry.file)
+        .then((r) => {
+          if (!r.ok) throw new Error(entry.file);
+          return r.arrayBuffer();
+        })
+        .then((buf) => {
+          const bits = view(buf, entry.dtype, true);
+          hfCache.set(a, bits);
+          hfPending.delete(a);
+          if (aIndex() === a) {
+            status.textContent = "";
+            resetUnavailable();
+            drawFrame();
+          }
+          return bits;
+        })
+        .catch((e) => {
+          hfPending.delete(a);
+          if (aIndex() === a) status.textContent = "HF FOM failed to load";
+          console.error(e);
+          return null;
+        });
+      hfPending.set(a, job);
+      return job;
     }
 
     function solve() {
@@ -571,21 +608,23 @@
       const t0 = performance.now();
       const vmax = index.colors.max,
         isErr = viewMode() === "error",
-        ref = isRef(),
+        a = aIndex(),
+        hfBits = hfCache.get(a),
+        hasHf = !!hfBits,
+        hfMsg = hfEntry(a) ? "loading HF FOM" : "HF FOM: a = " + index.params[index.ref_param_index] + " only",
         bg = cachedBgPacked;
       const { ox, oy } = layout;
-      if (ref) {
-        const h = D.hf,
-          o = frame * D.nNodes;
-        for (let n = 0; n < D.nNodes; n++) hfNodal[n] = F16[h[o + n]];
+      if (hasHf) {
+        const o = frame * D.nNodes;
+        for (let n = 0; n < D.nNodes; n++) hfNodal[n] = F16[hfBits[o + n]];
       }
       panels.forEach((cv, k) => {
         const which = cv.dataset.model,
           g = cv.getContext("2d");
         if (which === "hf") {
-          if (!ref) {
+          if (!hasHf) {
             if (!unavailableDrawn[k]) {
-              drawUnavailable(g, "HF FOM: a = " + index.params[index.ref_param_index] + " only");
+              drawUnavailable(g, hfMsg);
               unavailableDrawn[k] = true;
             }
             return;
@@ -593,9 +632,9 @@
           unavailableDrawn[k] = false;
           paint(L, hfNodal, vmax, imgs[k].px, bg, LUT32);
         } else if (isErr) {
-          if (!ref) {
+          if (!hasHf) {
             if (!unavailableDrawn[k]) {
-              drawUnavailable(g, "Error: a = " + index.params[index.ref_param_index] + " only");
+              drawUnavailable(g, hfEntry(a) ? "loading HF FOM" : "Error: a = " + index.params[index.ref_param_index] + " only");
               unavailableDrawn[k] = true;
             }
             return;
@@ -822,8 +861,10 @@
     });
     psel.addEventListener("change", () => {
       if (D) {
+        const a = aIndex();
         solve();
         drawFrame();
+        ensureHf(a);
         if (playing) startTime = 0;
       }
     });
@@ -908,6 +949,10 @@
       get cacheSize() {
         return trajCache.size;
       },
+      get hfCacheSize() {
+        return hfCache.size;
+      },
+      ensureHf,
       get D() {
         return D;
       },
