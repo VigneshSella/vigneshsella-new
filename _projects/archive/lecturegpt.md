@@ -4,7 +4,8 @@ title: "LectureGPT: an open-source GPT-3 based AI-assistant"
 description: A LLM fine-tuned on course lecture notes with retrieval augmented generation, creating a conversational AI-assistant for students to ask specific questions about their course material.
 img: assets/img/publication_preview/Full_GPT_architecture.svg.png
 importance: 1
-category: fun
+category: archive
+permalink: /projects/lecturegpt/
 ---
 
 LectureGPT was a project I worked on to explore the NLP-world and its capabilities using standard desktop-grade hardware. By fine-tuning on lecture notes, the user can ask questions regarding course content and the LLM can respond with more specific relevant answers, ideally with notation that matches the style of the professor. The main technologies used to implement this project are:

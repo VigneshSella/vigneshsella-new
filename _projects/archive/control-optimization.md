@@ -4,7 +4,8 @@ title: Optimal Control of Quadcopters and Robonauts
 description: Real-time control systems for a simulated quadcopter and two-wheeled robot using state-space dynamics, LQR, and hill-climbing optimization.
 img: assets/img/quadcopter.gif
 importance: 4
-category: fun
+category: archive
+permalink: /projects/control-optimization/
 ---
 
 These two projects were part of the Control Systems and Optimization course as part of my undergraduate studies in aerospace engineering at the University of Illinois at Urbana-Champaign. Both projects involved creating a real-time control system using a state-space representation of the dynamics of the system. To delve into optimal control we also implemented a linear-quadratic regulator (LQR). The weights and parameters of this system were up to us to optimize. The environment in which we tested our control systems was a simulated, limited-physics, with fixed time-step simulation setup in MATLAB.

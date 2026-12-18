@@ -1,7 +1,7 @@
 # this file contains the social media links and usernames of the author
 # the socials will be displayed in the order they are defined here
 # for more information, please refer to the documentation of jekyll-socials plugin: https://github.com/george-gca/jekyll-socials
-cv_pdf: https://drive.google.com/file/d/1e_DhYlyhF8GS_VjOg9vnHbMWeXUFX1-0/view?usp=sharing
+cv_pdf: /assets/pdf/Vignesh_Sella_CV.pdf
 email: vsella@utexas.edu # your email address
 github_username: VigneshSella # your GitHub username
 x_username: vsella2 # your X (Twitter) username

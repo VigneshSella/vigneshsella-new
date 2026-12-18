@@ -7,14 +7,19 @@ Local preview: `docker compose up` → http://localhost:8080. Pushing to `main` 
 
 ## Where things live
 
-| To add…             | Edit                              | Shows up on                                     |
-| ------------------- | --------------------------------- | ----------------------------------------------- |
-| Paper / preprint    | `_bibliography/papers.bib`        | /publications/ (and home page if `selected`)    |
+| To add…             | Edit                                                  | Shows up on                                     |
+| ------------------- | ----------------------------------------------------- | ----------------------------------------------- |
+| Paper / preprint    | `_bibliography/papers.bib`                            | /publications/ (and home page if `selected`)    |
+| News item           | `_news/<anything>.md`                                 | home page "news"                                |
+| Blog post           | `_posts/YYYY-MM-DD-slug.md`                           | /blog/ and home page "latest posts"             |
+| Project / demo page | `_projects/slug.md`                                   | /projects/                                      |
+| Paper thumbnail     | `assets/img/publication_preview/`                     | referenced by `preview = {file.png}` in the bib |
+| Updated CV          | replace `assets/pdf/Vignesh_Sella_CV.pdf` (same name) | navbar "CV", CV icon, /cv/                      |
+| Retired project     | move to `_projects/archive/` (see AGENTS.md)          | /projects/ under the collapsed "archive"        |
+
+<!-- Old CV setup, no longer used:
 | Paper on the PDF CV | `_data/cv.yml` (`publications:`)  | /cv/ (separate from papers.bib)                 |
-| News item           | `_news/<anything>.md`             | home page "news"                                |
-| Blog post           | `_posts/YYYY-MM-DD-slug.md`       | /blog/ and home page "latest posts"             |
-| Project / demo page | `_projects/slug.md`               | /projects/                                      |
-| Paper thumbnail     | `assets/img/publication_preview/` | referenced by `preview = {file.png}` in the bib |
+-->
 
 ## Adding a paper
 

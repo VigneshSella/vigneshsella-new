@@ -159,6 +159,30 @@ ul.task-list input[type="checkbox"] {
     margin-bottom: 1rem;
     text-align: right;
   }
+
+  // Collapsible category (collapsed_categories in _pages/projects.md)
+  details.category-collapse {
+    > summary {
+      list-style: none;
+      cursor: pointer;
+
+      &::-webkit-details-marker {
+        display: none;
+      }
+
+      &:hover h2.category {
+        color: var(--global-theme-color);
+      }
+
+      .fa-chevron-down {
+        transition: transform 0.2s;
+      }
+    }
+
+    &[open] > summary .fa-chevron-down {
+      transform: rotate(180deg);
+    }
+  }
 }
 
 // Repositories

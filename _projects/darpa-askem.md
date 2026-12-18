@@ -5,6 +5,7 @@ description: "DARPA's ASKEM program: AI tools to create, sustain, and enhance co
 img: assets/img/publication_preview/pyciemss.png
 importance: 1
 category: research
+permalink: /projects/darpa-askem/
 ---
 
 The over-arching goal of this [project](https://www.darpa.mil/program/automating-scientific-knowledge-extraction-and-modeling) was to produce software which could "enable experts to maintain, reuse, and adapt large collections of heterogeneous data, knowledge and models – with traceability across knowledge sources, model assumptions, and model fitness." My team and I were specifically responsible for the development and testing of the Python backend for the software, named [PyCIEMSS](https://github.com/ciemss/pyciemss). I created many of the testing scripts and notebooks to explore and verify the functionality of the PyCIEMSS codebase using ODE-based climate and COVID-19 epidemiology models.
