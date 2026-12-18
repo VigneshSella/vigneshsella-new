@@ -12,3 +12,4 @@ assets/libs/
 Gemfile.lock
 node_modules/
 vendor
+demo_shell/

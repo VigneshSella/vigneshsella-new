@@ -171,6 +171,8 @@ exclude:
   - _pages/about_einstein.md
   - purgecss.config.js
   - README.md
+  - demo_shell/
+  - scripts/
   - vendor
 keep_files:
   - CNAME
