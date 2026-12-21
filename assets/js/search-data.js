@@ -37,11 +37,11 @@ ninja.data = [{
           handler: () => {
             window.location.href = "/cv/";
           },
-        },{id: "post-interactive-cylinder-wake-demo-with-mf-opinf",
+        },{id: "post-a-live-simulation-of-flow-past-a-cylinder-in-your-browser",
         
-          title: "Interactive cylinder wake demo with MF-OpInf",
+          title: "A live simulation of flow past a cylinder in your browser",
         
-        description: "Reduced-order models of flow past a cylinder from MF-OpInf (AIAA SciTech 2027), running live in the browser.",
+        description: "Fast reduced-order models of the flow behind a cylinder, running live in your browser. Based on our AIAA SciTech 2027 paper.",
         section: "Posts",
         handler: () => {
           
@@ -123,8 +123,8 @@ ninja.data = [{
           section: "News",},{id: "news-officially-a-phd-candidate",
           title: 'Officially a PhD Candidate!',
           description: "",
-          section: "News",},{id: "news-aiaa-scitech-2027-best-paper-award-finalist",
-          title: 'AIAA SciTech 2027 Best Paper Award finalist',
+          section: "News",},{id: "news-aiaa-scitech-2027-adsg-student-paper-competition-finalist",
+          title: 'AIAA SciTech 2027 ADSG Student Paper Competition finalist',
           description: "",
           section: "News",handler: () => {
               window.location.href = "/news/2026-12-scitech-2027-finalist/";
@@ -148,9 +148,9 @@ ninja.data = [{
           description: "DARPA&#39;s ASKEM program: AI tools to create, sustain, and enhance complex models and simulators. Built and tested the Python backend for PyCIEMSS using ODE-based climate and COVID-19 epidemiology models.",
           section: "Projects",handler: () => {
               window.location.href = "/projects/darpa-askem/";
-            },},{id: "projects-cylinder-wake-with-mf-opinf",
-          title: 'Cylinder wake with MF-OpInf',
-          description: "Live reduced-order models of two-dimensional flow past a cylinder with a parametrized inlet pulse, from MF-OpInf (AIAA SciTech 2027).",
+            },},{id: "projects-live-simulation-of-flow-past-a-cylinder",
+          title: 'Live Simulation of Flow Past a Cylinder',
+          description: "Fast reduced-order models predict the swirling flow behind a cylinder, live in your browser. Based on our AIAA SciTech 2027 paper on Multifidelity Operator Inference.",
           section: "Projects",handler: () => {
               window.location.href = "/projects/mf-opinf-cylinder-wake/";
             },},{
