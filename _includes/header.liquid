@@ -46,11 +46,11 @@
             {% if page.permalink == '/' %} {% assign about_title = page.title %} {% endif %}
           {% endfor %}
 
-          <!-- About -->
-          <li class="nav-item {% if page.permalink == '/' %}active{% endif %}">
-            <a class="nav-link" href="{{ '/' | relative_url }}">
+          <!-- About: links to the full bio, not the front page -->
+          <li class="nav-item {% if page.permalink == '/about-long/' %}active{% endif %}">
+            <a class="nav-link" href="{{ '/about-long/' | relative_url }}">
               {{- about_title }}
-              {% if page.permalink == '/' %}
+              {% if page.permalink == '/about-long/' %}
                 <span class="sr-only">(current)</span>
               {% endif %}
             </a>
