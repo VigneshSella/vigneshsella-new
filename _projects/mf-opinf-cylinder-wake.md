@@ -10,9 +10,9 @@ permalink: /projects/mf-opinf-cylinder-wake/
 
 <link rel="stylesheet" href="{{ '/assets/demos/cylinder-wake/cyl.css' | relative_url }}">
 
-This page simulates a fluid flowing past a cylinder. The simulation runs live in your browser, so when you change a setting the flow is computed again on your own device. Reduced-order models from [_Multifidelity Operator Inference for Dynamical Systems_](https://arxiv.org/abs/2611.17503) (AIAA SciTech 2027) run directly in this browser tab.
+This is a live browser simulation of fluid flowing past a cylinder, powered by the reduced-order models from our AIAA SciTech 2027 paper, [_Multifidelity Operator Inference for Dynamical Systems_](https://arxiv.org/abs/2611.17503). Whenever you change a setting, the flow is recomputed right in this tab.
 
-The fluid moves from left to right. The colors show its speed, with yellow for fast and dark purple for slow. As the fluid passes the cylinder, swirls called vortices break away from the top and bottom in turn. They form the wavy pattern behind the cylinder, which is known as a vortex street. The top panel is a detailed simulation used as the reference, and the two panels below it are the reduced-order models.
+Flow moves left to right, colored by speed (yellow is fast, dark purple is slow). As it passes the cylinder, alternating swirls (vortices) shed from the top and bottom to form a wavy wake called a vortex street. The top panel shows a high-detail reference simulation, and the two below it are fast approximations.
 
 <div class="cyl-demo" data-src="{{ '/assets/demos/cylinder-wake/' | relative_url }}">
   <div class="cyl-live">
@@ -49,19 +49,19 @@ The fluid moves from left to right. The colors show its speed, with yellow for f
   >
 </div>
 
-Keyboard shortcuts use Space for play or pause, Left and Right arrows to step frames (with Shift for 1 s), and E to switch between Field and Error view.
+Shortcuts: Space plays or pauses, Left and Right step frames (hold Shift for 1 s), and E toggles between Field and Error view.
 
-Engineers often need to simulate the same system many times, for example to improve a design or to account for uncertain conditions. Detailed simulations are usually too expensive to run that often. Reduced-order models are fast enough, but they have to learn from detailed simulations, and generating that training data is also expensive. Our method adds training data from cheaper, less accurate simulations. This can improve the predictions without increasing the cost of the training data.
+Engineers often need to simulate the same system many times, whether to optimize a design or quantify uncertainty. High-detail simulations are usually too slow to run that often. Reduced-order models solve the speed problem, but they're trained on those same expensive simulations. Our method brings in cheaper, less accurate simulations alongside the detailed ones, improving predictions without increasing the training-data budget.
 
 ## Reduced-order models and multifidelity data
 
-The detailed simulation is called a full-order model (FOM). It computes the velocity of the fluid at every point of a mesh as the time _t_, in seconds, advances. Each simulation run is called a trajectory. A reduced-order model (ROM) approximates the velocity as the mean flow plus a weighted sum of a small number of fixed spatial patterns, called basis vectors. Only the weights change over time, so there is much less to compute. Operator Inference (OpInf) learns the equations for these weights from simulation data by solving a least squares regression problem. Instead of solving the full finite-element system for each query, Operator Inference learns compact quadratic operators that integrate each trajectory from _t_ = 4 to 20 in tens of milliseconds on your personal device. Changing parameters updates the trajectory in place and reconstructs the flow field in real time.
+The detailed simulation is a full-order model (FOM): it computes fluid velocity at every point of a mesh as time _t_ (in seconds) advances, and each run is a trajectory. A reduced-order model (ROM) instead writes the velocity as the mean flow plus a weighted sum of a few fixed spatial patterns (basis vectors). Only those weights vary with time, so there's far less to compute. Operator Inference (OpInf) learns the differential equation for the weights from snapshot data via least squares regression. Solving the resulting small quadratic ROM from _t_ = 4 to 20 takes only milliseconds in your browser, so changing parameters updates the wake and error curve in real time.
 
-The training data come from two versions of the detailed simulation. The high-fidelity (HF) model uses a finer mesh and a smaller time step. The low-fidelity (LF) model uses a coarser mesh and a larger time step, which makes it 20 times cheaper to run. Multifidelity (MF) training combines a few HF trajectories with a larger number of LF trajectories, which cover more inlet conditions and later times.
+Training data come from two versions of the FOM: a high-fidelity (HF) model on a fine mesh with a small time step, and a low-fidelity (LF) model on a coarser mesh with a larger time step that's 20 times cheaper to run. Multifidelity (MF) training pairs a few HF trajectories with more LF trajectories covering additional inlet conditions and longer times.
 
-The reference solution in the top panel is computed offline with the HF FOM. HF OpInf is trained only on HF data, and MF-OpInf is trained on both HF and LF data. The time beside each reduced-order model is how long your device took to solve it from _t_ = 4 to 20. Alloc 1 and Alloc 2 are two ways to allocate the same training budget between HF and LF trajectories.
+The top panel shows the HF FOM reference solution, computed offline. HF OpInf trains on HF data alone, while MF-OpInf uses both HF and LF data. The millisecond timing next to each ROM is how long your browser took to solve it from _t_ = 4 to 20. Alloc 1 and Alloc 2 are two ways of splitting the same training budget between HF and LF trajectories.
 
-The fluid enters through the inlet on the left, where a short pulse changes its velocity between _t_ = 2 and 3. The parameter _a_ sets the amplitude of the inlet pulse from -0.225 to 0.225. A negative value makes the inlet flow weaker during the pulse, and a positive value makes it stronger. The position along the channel is _x_, and the velocity magnitude is the speed of the fluid. Velocity magnitude is plotted over _x_ from 0 to 2.2. The inlet flow slider sets _a_, and the marks under it show the values with a reference solution. At any other value, only the reduced-order models are computed, because the HF FOM was not run there. HF FOM frames load on demand for each marked value of _a_, enabling both the top panel and Error view. In Error view, the lower two panels show the absolute difference in velocity magnitude between each reduced model and HF FOM, in m/s. Playback starts at 1x (10 frames/s, real time) and loops at _t_ = 20, while the speed button switches between 1x and 3x (30 frames/s).
+Fluid enters on the left, where a short pulse perturbs the inlet velocity between _t_ = 2 and 3. The slider sets the pulse amplitude _a_ from -0.225 to 0.225: negative values weaken the pulse, and positive values strengthen it. Speed (velocity magnitude) is plotted along the channel from _x_ = 0 to 2.2. Tick marks under the slider mark the values of _a_ that have an HF FOM reference solution; at those values, the reference frames load on demand for the top panel and Error view. Elsewhere, only the ROMs run. Error view shows the absolute difference in speed between each ROM and the HF FOM (in m/s). Playback starts at 1x (10 frames/s, real time) and loops at _t_ = 20, and the speed button switches between 1x and 3x (30 frames/s).
 
 ## Model form, training data, and error
 
@@ -81,13 +81,13 @@ where $$\widehat{\mathbf{c}} \in \mathbb{R}^{k}$$ is the constant term, $$\wideh
 
 HF OpInf trains only on four high-fidelity trajectories up to _t_ = 6. MF-OpInf Alloc 1 pairs three high-fidelity trajectories up to _t_ = 6 with fifteen low-fidelity trajectories up to _t_ = 8. MF-OpInf Alloc 2 pairs four high-fidelity trajectories up to _t_ = 5 with eight low-fidelity trajectories up to _t_ = 10. The three training sets have the same cost, equivalent to 24 s of HF simulation. This includes the flow startup from _t_ = 0 to 4, which is not used for training.
 
-The bottom plot shows the stored Relative error (%) against HF FOM for HF OpInf and the selected MF-OpInf allocation, with the training (4 to 6), validation (6 to 10), and prediction (10 to 20) windows shaded. The model in bold has the lower mean relative error over the prediction window. The relative error at time _t_ is
+The bottom plot tracks relative error (%) against the HF FOM for HF OpInf and the selected MF-OpInf allocation, with the training (4 to 6), validation (6 to 10), and prediction (10 to 20) windows shaded. The model name in bold has the lower mean relative error over the prediction window. The relative error at time _t_ is
 
 $$
 \frac{\left\| \mathbf{q}_{\text{HF}}(t;a) - \widetilde{\mathbf{q}}(t;a) \right\|_{L^2}}{\left\| \mathbf{q}_{\text{HF}}(t;a) \right\|_{L^2}},
 $$
 
-where $$\mathbf{q}_{\text{HF}}(t;a)$$ is the HF state, here the velocity, and $$\widetilde{\mathbf{q}}(t;a)$$ is the reconstructed ROM solution. For _t_ from 10 to 20, MF-OpInf Alloc 1 has a lower mean relative error than HF OpInf at values of _a_ that were not used for training, with the same training cost.
+where $$\mathbf{q}_{\text{HF}}(t;a)$$ is the HF velocity state and $$\widetilde{\mathbf{q}}(t;a)$$ is the reconstructed ROM solution. Over the prediction window (_t_ = 10 to 20), MF-OpInf Alloc 1 cuts mean relative error at the 12 unseen test values of _a_ by about 28% relative to HF OpInf (from 5.27% to 3.77%), all at the same training cost. Because this problem primarily tests temporal extrapolation into the shedding wake, shortening the HF trajectories in Alloc 2 hurts its accuracy compared to Alloc 1.
 
 The full formulation and results are in our paper, [_Multifidelity Operator Inference for Dynamical Systems_](https://arxiv.org/abs/2611.17503) (AIAA SciTech 2027).
 
