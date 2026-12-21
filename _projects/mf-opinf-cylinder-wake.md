@@ -16,20 +16,18 @@ The fluid moves from left to right. The colors show its speed, with yellow for f
 
 <div class="cyl-demo" data-src="{{ '/assets/demos/cylinder-wake/' | relative_url }}">
   <div class="cyl-live">
-    <figure><figcaption>HF FOM</figcaption><canvas class="field" data-model="hf"></canvas></figure>
-    <figure><figcaption class="hf-opinf-name">HF OpInf</figcaption><canvas class="field" data-model="hf_opinf"></canvas></figure>
-    <figure><figcaption class="mf-name">MF-OpInf Alloc 1</figcaption><canvas class="field" data-model="mf"></canvas></figure>
+    <div class="category">Full-order model (FOM)</div>
+    <figure class="reference"><figcaption><span>Reference solution</span><span class="source">computed offline</span></figcaption><canvas class="field" data-model="hf"></canvas></figure>
+    <div class="category">Reduced-order models (ROMs)</div>
+    <figure><figcaption><span class="hf-opinf-name">HF OpInf</span><span class="source">computed live in your browser<span class="ms-hf"></span></span></figcaption><canvas class="field" data-model="hf_opinf"></canvas></figure>
+    <figure><figcaption><span class="mf-name">MF-OpInf Alloc 1</span><span class="source">computed live in your browser<span class="ms-mf"></span></span></figcaption><canvas class="field" data-model="mf"></canvas></figure>
     <canvas class="cbar"></canvas>
     <div class="controls">
       <button type="button" class="b-play" aria-label="Play" aria-pressed="false" title="Play"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path fill="currentColor" d="M4 2.5l9 5.5-9 5.5z"/></svg></button>
       <button type="button" class="b-speed" title="10 frames/s (real time)" aria-label="Playback speed 1x, 10 frames per second">1x</button>
       <label class="time"><i>t</i> <input type="range" name="t" min="0" max="160" step="1" value="60" aria-label="t"> <output class="v-t">10.0</output></label>
-      <label><i>a</i> <select name="a" aria-label="a"></select></label>
-      <fieldset>
-        <legend>MF-OpInf</legend>
-        <label><input type="radio" name="alloc" value="mf_opinf_a1" checked> Alloc 1</label>
-        <label><input type="radio" name="alloc" value="mf_opinf_a2"> Alloc 2</label>
-      </fieldset>
+      <label class="param"><span class="group">Inlet flow</span> weaker <span class="track"><input type="range" name="a" min="-0.225" max="0.225" step="0.001" value="0.15" aria-label="Inlet pulse amplitude a" autocomplete="off"><span class="ticks" aria-hidden="true"></span></span> stronger</label>
+      <label><span class="group">MF-OpInf</span> <select name="alloc" autocomplete="off"><option value="mf_opinf_a1" selected>Alloc 1</option><option value="mf_opinf_a2">Alloc 2</option></select></label>
       <fieldset>
         <legend>View</legend>
         <label><input type="radio" name="view" value="field" checked> Field</label>
@@ -39,8 +37,8 @@ The fluid moves from left to right. The colors show its speed, with yellow for f
     </div>
     <canvas class="err"></canvas>
     <div class="legend">
-      <span><i style="border-color: #7a6a5c"></i>HF OpInf <span class="e-val e-hf"></span></span>
-      <span><i style="border-color: #7b68b0"></i><span class="mf-legend">MF-OpInf Alloc 1</span> <span class="e-val e-mf"></span></span>
+      <span><i style="border-color: #7a6a5c"></i><span class="hf-legend">HF OpInf</span> <span class="e-val e-hf"></span></span>
+      <span><i class="key-mf" style="border-color: #7b68b0"></i><span class="mf-legend">MF-OpInf Alloc 1</span> <span class="e-val e-mf"></span></span>
     </div>
   </div>
   <img
@@ -61,9 +59,9 @@ The detailed simulation is called a full-order model (FOM). It computes the velo
 
 The training data come from two versions of the detailed simulation. The high-fidelity (HF) model uses a finer mesh and a smaller time step. The low-fidelity (LF) model uses a coarser mesh and a larger time step, which makes it 20 times cheaper to run. Multifidelity (MF) training combines a few HF trajectories with a larger number of LF trajectories, which cover more inlet conditions and later times.
 
-In the panels, HF FOM is the high-fidelity reference. HF OpInf is trained only on HF data, and MF-OpInf is trained on both HF and LF data. Alloc 1 and Alloc 2 are two ways to allocate the same training budget between HF and LF trajectories.
+The reference solution in the top panel is computed offline with the HF FOM. HF OpInf is trained only on HF data, and MF-OpInf is trained on both HF and LF data. The time beside each reduced-order model is how long your device took to solve it from _t_ = 4 to 20. Alloc 1 and Alloc 2 are two ways to allocate the same training budget between HF and LF trajectories.
 
-The fluid enters through the inlet on the left, where a short pulse changes its velocity between _t_ = 2 and 3. The parameter _a_ sets the amplitude of the inlet pulse from -0.225 to 0.225. The position along the channel is _x_, and the velocity magnitude is the speed of the fluid. Velocity magnitude is plotted over _x_ from 0 to 2.2. HF FOM frames load on demand for each value of _a_, enabling both the top panel and Error view across all parameters. In Error view, the lower two panels show the absolute difference in velocity magnitude between each reduced model and HF FOM, in m/s. Playback starts at 1x (10 frames/s, real time) and loops at _t_ = 20, while the speed button switches between 1x and 3x (30 frames/s).
+The fluid enters through the inlet on the left, where a short pulse changes its velocity between _t_ = 2 and 3. The parameter _a_ sets the amplitude of the inlet pulse from -0.225 to 0.225. A negative value makes the inlet flow weaker during the pulse, and a positive value makes it stronger. The position along the channel is _x_, and the velocity magnitude is the speed of the fluid. Velocity magnitude is plotted over _x_ from 0 to 2.2. The inlet flow slider sets _a_, and the marks under it show the values with a reference solution. At any other value, only the reduced-order models are computed, because the HF FOM was not run there. HF FOM frames load on demand for each marked value of _a_, enabling both the top panel and Error view. In Error view, the lower two panels show the absolute difference in velocity magnitude between each reduced model and HF FOM, in m/s. Playback starts at 1x (10 frames/s, real time) and loops at _t_ = 20, while the speed button switches between 1x and 3x (30 frames/s).
 
 ## Model form, training data, and error
 
@@ -79,11 +77,11 @@ $$
 \frac{\text{d}}{\text{d}t}\mathbf{z}(t) = \widehat{\mathbf{c}} + \widehat{\mathbf{A}}\mathbf{z}(t) + \widehat{\mathbf{H}}\left[\mathbf{z}(t) \otimes \mathbf{z}(t)\right],
 $$
 
-where $$\widehat{\mathbf{c}} \in \mathbb{R}^{k}$$ is the constant term, $$\widehat{\mathbf{A}} \in \mathbb{R}^{k \times k}$$ is the linear operator, $$\widehat{\mathbf{H}} \in \mathbb{R}^{k \times \binom{k+1}{2}}$$ is the quadratic operator, and $$\otimes$$ is the compact Kronecker product. MF-OpInf learns these operators with a control-variate-based MF least squares objective. The pulse ends before the ROM starts at _t_ = 4, so there is no input term. The parameter _a_ enters only through the initial condition $$\mathbf{z}(4;a) = \mathbf{V}^\top\left(\mathbf{u}(4;a) - \overline{\mathbf{u}}\right)$$, and one set of operators is used for all values of _a_.
+where $$\widehat{\mathbf{c}} \in \mathbb{R}^{k}$$ is the constant term, $$\widehat{\mathbf{A}} \in \mathbb{R}^{k \times k}$$ is the linear operator, $$\widehat{\mathbf{H}} \in \mathbb{R}^{k \times \binom{k+1}{2}}$$ is the quadratic operator, and $$\otimes$$ is the compact Kronecker product. MF-OpInf learns these operators with a control-variate-based MF least squares objective. The pulse ends before the ROM starts at _t_ = 4, so there is no input term. The parameter _a_ enters only through the initial condition $$\mathbf{z}(4;a) = \mathbf{V}^\top\left(\mathbf{u}(4;a) - \overline{\mathbf{u}}\right)$$, and one set of operators is used for all values of _a_. At values of _a_ without HF data, we interpolate $$\mathbf{z}(4;a)$$ with a cubic polynomial in _a_ through the nearest values with data.
 
 HF OpInf trains only on four high-fidelity trajectories up to _t_ = 6. MF-OpInf Alloc 1 pairs three high-fidelity trajectories up to _t_ = 6 with fifteen low-fidelity trajectories up to _t_ = 8. MF-OpInf Alloc 2 pairs four high-fidelity trajectories up to _t_ = 5 with eight low-fidelity trajectories up to _t_ = 10. The three training sets have the same cost, equivalent to 24 s of HF simulation. This includes the flow startup from _t_ = 0 to 4, which is not used for training.
 
-The bottom plot shows the stored Relative error (%) against HF FOM for HF OpInf and the selected MF-OpInf allocation, with the training (4 to 6), validation (6 to 10), and prediction (10 to 20) windows shaded. The relative error at time _t_ is
+The bottom plot shows the stored Relative error (%) against HF FOM for HF OpInf and the selected MF-OpInf allocation, with the training (4 to 6), validation (6 to 10), and prediction (10 to 20) windows shaded. The model in bold has the lower mean relative error over the prediction window. The relative error at time _t_ is
 
 $$
 \frac{\left\| \mathbf{q}_{\text{HF}}(t;a) - \widetilde{\mathbf{q}}(t;a) \right\|_{L^2}}{\left\| \mathbf{q}_{\text{HF}}(t;a) \right\|_{L^2}},

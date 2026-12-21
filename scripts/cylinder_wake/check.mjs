@@ -54,5 +54,34 @@ for (const m of core.MODELS) {
   });
   console.log(`${"".padEnd(17)}integration 4 to 20 s: ${ms.toFixed(1)} ms in node\n`);
 }
-console.log(pass ? "PASS: all bounds below 0.05 percentage points" : "FAIL");
+
+// Interpolated initial conditions: leave out each stored parameter in turn (except the two ends of the range),
+// interpolate its initial condition from the others and compare the two reduced trajectories at every frame.
+// Pass: largest difference below 0.5 percent of the norm of the reconstructed velocity (V has orthonormal columns).
+console.log("\nInitial condition interpolated in a, largest difference over all frames");
+const P = index.params;
+for (const m of core.MODELS) {
+  const M = D.models[m],
+    r = M.r,
+    mean2 = M.mean.reduce((s, v) => s + v * v, 0);
+  let worst = 0;
+  for (let i = 0; i < P.length; i++) {
+    if (P[i] === Math.min(...P) || P[i] === Math.max(...P)) continue;
+    const Q = core.integrate(M, core.initialState(M, P, P[i])),
+      R = core.integrate(M, core.initialState(M, P, P[i], i));
+    for (let f = 0; f < Q.length; f += r) {
+      let d = 0,
+        n = mean2;
+      for (let k = f; k < f + r; k++) {
+        d += (Q[k] - R[k]) ** 2;
+        n += Q[k] ** 2;
+      }
+      worst = Math.max(worst, Math.sqrt(d / n));
+    }
+  }
+  if (!(worst < 0.005)) pass = false;
+  console.log(`${label[m].padEnd(18)} ${(100 * worst).toFixed(3)} %`);
+}
+
+console.log(pass ? "PASS: all checks within their bounds" : "FAIL");
 process.exit(pass ? 0 : 1);

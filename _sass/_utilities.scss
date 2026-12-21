@@ -602,4 +602,6 @@ figure.cover {
 
 mjx-container[jax="CHTML"][display="true"] {
   overflow-x: auto;
+  overflow-y: hidden; // otherwise overflow-x makes this auto and shows a vertical scrollbar
+  padding: 0.15rem 0;
 }

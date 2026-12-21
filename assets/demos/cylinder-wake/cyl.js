@@ -131,6 +131,29 @@
     return out;
   }
 
+  // Reduced initial condition at any parameter a: the stored state where one exists, otherwise a cubic
+  // (Lagrange) in a through two stored parameters on each side, shifted inward at the ends of the range.
+  // skip: index of a stored parameter to leave out (used by check.mjs).
+  function initialState(M, params, a, skip = -1) {
+    const r = M.r,
+      at = (i) => M.q0.subarray(i * r, (i + 1) * r),
+      ord = params.map((_, i) => i).filter((i) => i !== skip);
+    const hit = ord.find((i) => Math.abs(params[i] - a) < 1e-9);
+    if (hit !== undefined) return at(hit);
+    ord.sort((i, j) => params[i] - params[j]);
+    const above = ord.findIndex((i) => params[i] > a),
+      first = Math.max(0, Math.min(ord.length - 4, (above < 0 ? ord.length : above) - 2)),
+      nb = ord.slice(first, first + 4),
+      out = new Float64Array(r);
+    for (const j of nb) {
+      let w = 1;
+      for (const l of nb) if (l !== j) w *= (a - params[l]) / (params[j] - params[l]);
+      const qj = at(j);
+      for (let k = 0; k < r; k++) out[k] += w * qj[k];
+    }
+    return out;
+  }
+
   // Speed at the nodes for reduced state q (r values starting at q[o]).
   function speed(M, q, o, out) {
     const N = out.length,
@@ -233,7 +256,7 @@
     }
   }
 
-  const core = { T0, T1, DT, DT_FRAME, MODELS, loadData, rhs, integrate, speed, rasterLookup, paint, F16 };
+  const core = { T0, T1, DT, DT_FRAME, MODELS, loadData, rhs, integrate, initialState, speed, rasterLookup, paint, F16 };
   if (typeof module === "object" && module.exports) {
     module.exports = core;
     return;
@@ -249,6 +272,7 @@
   const ICON_PLAY = '<svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path fill="currentColor" d="M4 2.5l9 5.5-9 5.5z"/></svg>';
   const ICON_PAUSE =
     '<svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path fill="currentColor" d="M3.5 2.5h3.5v11H3.5zm5.5 0h3.5v11H9z"/></svg>';
+  const NO_REFERENCE = "No reference solution available at this parameter.";
   const SPEEDS = [
     { fps: 10, label: "1x", note: "10 frames/s (real time)" },
     { fps: 30, label: "3x", note: "30 frames/s" },
@@ -271,15 +295,20 @@
       speedBtn = el.querySelector(".b-speed"),
       slider = el.querySelector("[name=t]"),
       tout = el.querySelector(".v-t");
-    const psel = el.querySelector("[name=a]"),
+    const aSlider = el.querySelector("[name=a]"),
+      aTicks = el.querySelector(".ticks"),
       status = el.querySelector(".status");
-    const allocs = [...el.querySelectorAll("[name=alloc]")];
+    const allocSel = el.querySelector("[name=alloc]");
     const views = [...el.querySelectorAll("[name=view]")];
     const hfOpInfName = el.querySelector(".hf-opinf-name"),
       mfName = el.querySelector(".mf-name"),
       mfLegend = el.querySelector(".mf-legend"),
       eHfEl = el.querySelector(".e-hf"),
-      eMfEl = el.querySelector(".e-mf");
+      eMfEl = el.querySelector(".e-mf"),
+      msHfEl = el.querySelector(".ms-hf"),
+      msMfEl = el.querySelector(".ms-mf"),
+      hfLegend = el.querySelector(".hf-legend"),
+      refSource = el.querySelector(".reference .source");
 
     function updateSpeedLabel() {
       if (!speedBtn) return;
@@ -294,6 +323,7 @@
       D = null,
       loading = null,
       trajCache = new Map(),
+      solveMs = new Map(), // measured integration time of each cached trajectory
       hfCache = new Map(),
       hfPending = new Map(),
       activeTraj = { hf_opinf: null, mf: null },
@@ -306,11 +336,15 @@
       hfNodal = null,
       imgs = [],
       errLayer = null,
+      errScale = 10,
       playing = false;
     const stats = { frames: 0, total: 0, max: 0, solveMs: 0 };
 
-    const alloc = () => (allocs.find((r) => r.checked) || allocs[0]).value;
-    const viewMode = () => (views.find((r) => r.checked)?.value === "error" ? "error" : "field");
+    const alloc = () => allocSel.value;
+    const errorView = views.find((r) => r.value === "error"),
+      fieldView = views.find((r) => r.value === "field");
+    let errorWanted = false; // the reader's choice, restored when a reference solution is available again
+    const viewMode = () => (errorView.checked ? "error" : "field");
     const hfEntry = (a) =>
       index && index.hf_speed_by_param ? index.hf_speed_by_param[a] : index && a === index.ref_param_index ? index.files.hf_speed : null;
     const resetUnavailable = () => {
@@ -324,7 +358,35 @@
       mfName.textContent = isErr ? errName[m] : NAMES[m];
       mfLegend.textContent = NAMES[m];
     };
-    const aIndex = () => +psel.value;
+    let aVal = 0; // current parameter; the reference solution and errors exist only at index.params
+    const aIndex = () => (index ? index.params.findIndex((p) => Math.abs(p - aVal) < 1e-9) : -1);
+
+    // Mean stored relative error over the prediction window (the last entry of index.windows).
+    function predictionError(m, a) {
+      const et = index.error_times,
+        [, w0, w1] = index.windows[index.windows.length - 1],
+        i0 = Math.round((w0 - et.start) / et.step),
+        i1 = Math.min(et.count - 1, Math.round((w1 - et.start) / et.step)),
+        E = D.models[m].errors;
+      let s = 0;
+      for (let i = i0; i <= i1; i++) s += E[a * et.count + i];
+      return s / (i1 - i0 + 1);
+    }
+
+    // Solve times beside the panel names; bold for the model with the lower prediction error at this parameter.
+    function updateComparison() {
+      const m = alloc(),
+        a = aIndex(),
+        ms = (k) => {
+          const v = Math.round(solveMs.get(k + ":" + aVal));
+          return " in " + (v < 1 ? "under 1" : v) + " ms";
+        },
+        mfLower = a >= 0 && predictionError(m, a) < predictionError("hf_opinf", a);
+      msHfEl.textContent = ms("hf_opinf");
+      msMfEl.textContent = ms(m);
+      for (const e of [mfName, mfLegend]) e.classList.toggle("lower", mfLower);
+      for (const e of [hfOpInfName, hfLegend]) e.classList.toggle("lower", a >= 0 && !mfLower);
+    }
     const dark = () => document.documentElement.getAttribute("data-theme") === "dark";
     let cachedInk = "#000",
       cachedBgPacked = 0xffffffff;
@@ -339,7 +401,7 @@
     const ink = () => cachedInk;
 
     function errAtFrame(modelKey, f) {
-      if (!D || !index) return null;
+      if (!D || !index || aIndex() < 0) return null;
       const et = index.error_times,
         t = T0 + f * DT_FRAME,
         idx = Math.round((t - et.start) / et.step);
@@ -354,18 +416,12 @@
         index = ix;
         nF = ix.hf_frames.count;
         slider.max = nF - 1;
-        const opt = (i) => `<option value="${i}">${ix.params[i]}</option>`;
-        const order = ix.params.map((a, i) => i).sort((i, j) => ix.params[i] - ix.params[j]);
-        psel.innerHTML = ["train", "test"]
-          .map(
-            (g) =>
-              `<optgroup label="${g}">${order
-                .filter((i) => ix.param_split[i] === g)
-                .map(opt)
-                .join("")}</optgroup>`
-          )
-          .join("");
-        psel.value = ix.ref_param_index;
+        const lo = Math.min(...ix.params),
+          hi = Math.max(...ix.params);
+        aSlider.min = lo;
+        aSlider.max = hi;
+        aTicks.innerHTML = ix.params.map((p) => `<i style="--p: ${(p - lo) / (hi - lo)}"></i>`).join("");
+        showParam(ix.params[ix.ref_param_index]);
         resize();
       });
 
@@ -395,12 +451,18 @@
       return loading;
     }
 
-    function getTraj(m, a) {
-      const key = m + ":" + a;
+    function getTraj(m) {
+      const key = m + ":" + aVal;
       let q = trajCache.get(key);
       if (!q) {
-        const M = D.models[m];
-        q = integrate(M, M.q0.subarray(a * M.r, (a + 1) * M.r));
+        const M = D.models[m],
+          t0 = performance.now();
+        q = integrate(M, initialState(M, index.params, aVal));
+        if (trajCache.size >= 200) {
+          trajCache.clear();
+          solveMs.clear();
+        }
+        solveMs.set(key, performance.now() - t0);
         trajCache.set(key, q);
       }
       return q;
@@ -411,7 +473,7 @@
       if (hfPending.has(a)) return hfPending.get(a);
       const entry = hfEntry(a);
       if (!entry) return Promise.resolve(null);
-      if (aIndex() === a) status.textContent = "loading HF FOM";
+      if (aIndex() === a) status.textContent = "loading reference solution";
       const job = fetch(base + entry.file)
         .then((r) => {
           if (!r.ok) throw new Error(entry.file);
@@ -430,7 +492,7 @@
         })
         .catch((e) => {
           hfPending.delete(a);
-          if (aIndex() === a) status.textContent = "HF FOM failed to load";
+          if (aIndex() === a) status.textContent = "reference solution failed to load";
           console.error(e);
           return null;
         });
@@ -439,11 +501,11 @@
     }
 
     function solve() {
-      const a = aIndex(),
-        t0 = performance.now();
-      activeTraj.hf_opinf = getTraj("hf_opinf", a);
-      activeTraj.mf = getTraj(alloc(), a);
+      const t0 = performance.now();
+      activeTraj.hf_opinf = getTraj("hf_opinf");
+      activeTraj.mf = getTraj(alloc());
       stats.solveMs = performance.now() - t0;
+      updateComparison();
       resetUnavailable();
       buildErrLayer();
     }
@@ -611,7 +673,7 @@
         a = aIndex(),
         hfBits = hfCache.get(a),
         hasHf = !!hfBits,
-        hfMsg = hfEntry(a) ? "loading HF FOM" : "HF FOM: a = " + index.params[index.ref_param_index] + " only",
+        hfMsg = hfEntry(a) ? "loading reference solution" : NO_REFERENCE,
         bg = cachedBgPacked;
       const { ox, oy } = layout;
       if (hasHf) {
@@ -634,7 +696,7 @@
         } else if (isErr) {
           if (!hasHf) {
             if (!unavailableDrawn[k]) {
-              drawUnavailable(g, hfEntry(a) ? "loading HF FOM" : "Error: a = " + index.params[index.ref_param_index] + " only");
+              drawUnavailable(g, hfMsg);
               unavailableDrawn[k] = true;
             }
             return;
@@ -662,16 +724,22 @@
       stats.last = dt;
     }
 
+    // Centered note, made smaller when the plot is too narrow for it.
+    function noteFont(g, text, width) {
+      g.font = "15px " + SERIF;
+      g.font = Math.min(15, (15 * (width - 16)) / g.measureText(text).width) + "px " + SERIF;
+      g.textAlign = "center";
+      g.textBaseline = "middle";
+    }
+
     function drawUnavailable(g, text) {
       const { m, pw, ph, dpr } = layout;
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
       g.fillStyle = dark() ? "#3a3a3c" : "#e4e4e4";
       g.fillRect(m.l, m.t, pw, ph);
       g.fillStyle = dark() ? "#9a9a9a" : "#6a6a6a";
-      g.font = "13px " + SERIF;
-      g.textAlign = "left";
-      g.textBaseline = "middle";
-      g.fillText(text, m.l + 12, m.t + ph / 2);
+      noteFont(g, text, pw);
+      g.fillText(text, m.l + pw / 2, m.t + ph / 2);
     }
 
     // Static part of the error plot (axes, windows, curves) drawn once per parameter/allocation/size/theme.
@@ -694,20 +762,22 @@
       g.clearRect(0, 0, w, h);
       const m = { l: ML, r: MR, t: 20, b: 36 };
       const X = (t) => m.l + ((t - T0) / (T1 - T0)) * (w - m.l - m.r);
-      const et = index.error_times,
-        curves = D
-          ? [
-              ["hf_opinf", COLS.hf_opinf],
-              [alloc(), COLS.mf],
-            ]
-          : [];
-      const a = aIndex();
+      const a = aIndex(),
+        et = index.error_times,
+        curves =
+          D && a >= 0
+            ? [
+                ["hf_opinf", COLS.hf_opinf, 1.4],
+                [alloc(), COLS.mf, 2.4],
+              ]
+            : [];
       let hi = 0;
       for (const [k] of curves) {
         const E = D.models[k].errors;
         for (let i = 0; i < et.count; i++) hi = Math.max(hi, E[a * et.count + i] * 100);
       }
-      hi = hi > 0 ? hi * 1.08 : 10;
+      hi = hi > 0 ? hi * 1.08 : errScale; // without curves, keep the last axis
+      errScale = hi;
       const Y = (v) => m.t + (1 - v / hi) * (h - m.t - m.b);
       const shades = dark()
         ? ["rgba(255,255,255,0.12)", "rgba(255,255,255,0.06)", "rgba(255,255,255,0)"]
@@ -757,10 +827,10 @@
       g.textAlign = "center";
       g.fillText("Relative error (%)", 0, 0);
       g.restore();
-      for (const [k, col] of curves) {
+      for (const [k, col, lw] of curves) {
         const E = D.models[k].errors;
         g.strokeStyle = col;
-        g.lineWidth = 1.6;
+        g.lineWidth = w < 560 ? 0.65 * lw : lw;
         g.beginPath();
         for (let i = 0; i < et.count; i++) {
           const x = X(et.start + i * et.step),
@@ -768,6 +838,11 @@
           i ? g.lineTo(x, y) : g.moveTo(x, y);
         }
         g.stroke();
+      }
+      if (D && a < 0) {
+        g.fillStyle = dark() ? "#9a9a9a" : "#6a6a6a";
+        noteFont(g, NO_REFERENCE, w - m.l - m.r);
+        g.fillText(NO_REFERENCE, (m.l + w - m.r) / 2, (m.t + h - m.b) / 2);
       }
       errLayer.geom = { m, X, Y, w, h };
     }
@@ -781,6 +856,7 @@
       g.clearRect(0, 0, err.width, err.height);
       g.drawImage(errLayer, 0, 0);
       g.setTransform(r, 0, 0, r, 0, 0);
+      if (D && aIndex() < 0) return; // the note replaces the time marker and the errors
       const t = T0 + frame * DT_FRAME,
         x = X(t);
       g.strokeStyle = ink();
@@ -859,32 +935,70 @@
       drawFrame();
       if (playing) startTime = 0;
     });
-    psel.addEventListener("change", () => {
-      if (D) {
-        const a = aIndex();
+    // The slider moves freely, and settles on a parameter with a reference solution when it is close to one.
+    let aPending = 0,
+      hfTimer = 0;
+    function showParam(a) {
+      aVal = +a.toFixed(3) + 0; // + 0 turns -0 into 0
+      aSlider.value = aVal;
+      aSlider.title = "a = " + aVal.toFixed(3);
+      aSlider.setAttribute("aria-valuetext", "a = " + aVal.toFixed(3) + (aIndex() < 0 ? ", no reference solution" : ""));
+      const none = aIndex() < 0;
+      errorView.disabled = none;
+      if (none) eHfEl.textContent = eMfEl.textContent = "";
+      refSource.style.visibility = none ? "hidden" : "";
+      errorView.checked = errorWanted && !none;
+      fieldView.checked = !errorView.checked;
+    }
+    function setParam(a) {
+      const wasError = viewMode() === "error";
+      showParam(a);
+      if (wasError !== (viewMode() === "error")) {
+        updatePanelLabels();
+        if (layout) drawColorbar();
+      }
+      clearTimeout(hfTimer);
+      if (!D || aPending) return;
+      aPending = requestAnimationFrame(() => {
+        aPending = 0;
         solve();
         drawFrame();
-        ensureHf(a);
+        if (playing) startTime = 0;
+        // Wait until the slider rests before downloading the reference frames.
+        clearTimeout(hfTimer);
+        status.textContent = "";
+        if (aIndex() >= 0) hfTimer = setTimeout(() => ensureHf(aIndex()), 250);
+      });
+    }
+    aSlider.addEventListener("input", () => {
+      const v = +aSlider.value,
+        near = index.params.find((p) => Math.abs(p - v) <= 0.0035);
+      setParam(near === undefined ? v : near);
+    });
+    aSlider.addEventListener("keydown", (ev) => {
+      const dir = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[ev.key];
+      if (!dir) return;
+      ev.preventDefault();
+      const next = Math.round(aVal / 0.005 + dir) * 0.005;
+      setParam(Math.max(+aSlider.min, Math.min(+aSlider.max, next)));
+    });
+    allocSel.addEventListener("change", () => {
+      const m = alloc();
+      updatePanelLabels();
+      if (D) {
+        const t0 = performance.now();
+        activeTraj.mf = getTraj(m);
+        stats.solveMs = performance.now() - t0;
+        updateComparison();
+        resetUnavailable();
+        buildErrLayer();
+        drawFrame();
         if (playing) startTime = 0;
       }
     });
-    allocs.forEach((r) =>
-      r.addEventListener("change", () => {
-        const m = alloc();
-        updatePanelLabels();
-        if (D) {
-          const t0 = performance.now();
-          activeTraj.mf = getTraj(m, aIndex());
-          stats.solveMs = performance.now() - t0;
-          resetUnavailable();
-          buildErrLayer();
-          drawFrame();
-          if (playing) startTime = 0;
-        }
-      })
-    );
     views.forEach((r) =>
       r.addEventListener("change", () => {
+        errorWanted = errorView.checked;
         updatePanelLabels();
         resetUnavailable();
         if (layout) {
@@ -911,7 +1025,7 @@
         if (playing) startTime = 0;
       } else if (ev.key === "e" || ev.key === "E") {
         const next = views.find((r) => !r.checked);
-        if (next) {
+        if (next && !next.disabled) {
           next.checked = true;
           next.dispatchEvent(new Event("change"));
         }
