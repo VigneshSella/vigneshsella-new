@@ -1,8 +1,8 @@
 ---
 layout: page
-title: Cylinder wake with MF-OpInf
-description: "Live reduced-order models of two-dimensional flow past a cylinder with a parametrized inlet pulse, from MF-OpInf (AIAA SciTech 2027)."
-img: assets/img/publication_preview/cylinder_velocity_comparison-1.png
+title: Live Simulation of Flow Past a Cylinder
+description: "Fast reduced-order models predict the swirling flow behind a cylinder, live in your browser. Based on our AIAA SciTech 2027 paper on Multifidelity Operator Inference."
+img: assets/img/projects/cylinder_wake_t14.2.png
 importance: 0
 category: research
 permalink: /projects/mf-opinf-cylinder-wake/
@@ -10,7 +10,9 @@ permalink: /projects/mf-opinf-cylinder-wake/
 
 <link rel="stylesheet" href="{{ '/assets/demos/cylinder-wake/cyl.css' | relative_url }}">
 
-Reduced-order models from [_Multifidelity Operator Inference for Dynamical Systems_](https://arxiv.org/abs/2611.17503) (AIAA SciTech 2027) run directly in this browser tab. Instead of solving the full finite-element system for each query, Operator Inference learns compact quadratic operators that integrate each trajectory from _t_ = 4 to 20 in tens of milliseconds on a laptop. Changing parameters updates the trajectory in place and reconstructs the flow field in real time.
+This page simulates a fluid flowing past a cylinder. The simulation runs live in your browser, so when you change a setting the flow is computed again on your own device. Reduced-order models from [_Multifidelity Operator Inference for Dynamical Systems_](https://arxiv.org/abs/2611.17503) (AIAA SciTech 2027) run directly in this browser tab.
+
+The fluid moves from left to right. The colors show its speed, with yellow for fast and dark purple for slow. As the fluid passes the cylinder, swirls called vortices break away from the top and bottom in turn. They form the wavy pattern behind the cylinder, which is known as a vortex street. The top panel is a detailed simulation used as the reference, and the two panels below it are the reduced-order models.
 
 <div class="cyl-demo" data-src="{{ '/assets/demos/cylinder-wake/' | relative_url }}">
   <div class="cyl-live">
@@ -44,13 +46,51 @@ Reduced-order models from [_Multifidelity Operator Inference for Dynamical Syste
   <img
     class="cyl-fallback"
     src="{{ '/assets/demos/cylinder-wake/fallback.png' | relative_url }}"
-    alt="Velocity magnitude at a = 0.15, t = 10: HF FOM, HF OpInf, MF-OpInf Alloc 1"
+    alt="Velocity magnitude at a = 0.15 and t = 10 for HF FOM, HF OpInf and MF-OpInf Alloc 1"
     loading="lazy"
   >
 </div>
 
-The parameter _a_ sets the amplitude of the inlet pulse from -0.225 to 0.225. HF OpInf trains only on four high-fidelity trajectories up to _t_ = 6. MF-OpInf Alloc 1 pairs three high-fidelity trajectories up to _t_ = 6 with fifteen low-fidelity trajectories up to _t_ = 8. MF-OpInf Alloc 2 pairs four high-fidelity trajectories up to _t_ = 5 with eight low-fidelity trajectories up to _t_ = 10.
+Keyboard shortcuts use Space for play or pause, Left and Right arrows to step frames (with Shift for 1 s), and E to switch between Field and Error view.
 
-Velocity magnitude is plotted over _x_ from 0 to 2.2. HF FOM frames load on demand for each value of _a_, enabling both the top panel and Error view across all parameters. In Error view, the lower two panels show the absolute difference in velocity magnitude between each reduced model and HF FOM, in m/s. The bottom plot shows the stored Relative error (%) against HF FOM for HF OpInf and the selected MF-OpInf allocation, with the training (4 to 6), validation (6 to 10), and prediction (10 to 20) windows shaded. Playback starts at 1x (10 frames/s, real time) and loops at _t_ = 20, while the speed button switches between 1x and 3x (30 frames/s). Keyboard shortcuts use Space for play or pause, Left and Right arrows to step frames (with Shift for 1 s), and E to switch between Field and Error view.
+Engineers often need to simulate the same system many times, for example to improve a design or to account for uncertain conditions. Detailed simulations are usually too expensive to run that often. Reduced-order models are fast enough, but they have to learn from detailed simulations, and generating that training data is also expensive. Our method adds training data from cheaper, less accurate simulations. This can improve the predictions without increasing the cost of the training data.
+
+## Reduced-order models and multifidelity data
+
+The detailed simulation is called a full-order model (FOM). It computes the velocity of the fluid at every point of a mesh as the time _t_, in seconds, advances. Each simulation run is called a trajectory. A reduced-order model (ROM) approximates the velocity as the mean flow plus a weighted sum of a small number of fixed spatial patterns, called basis vectors. Only the weights change over time, so there is much less to compute. Operator Inference (OpInf) learns the equations for these weights from simulation data by solving a least squares regression problem. Instead of solving the full finite-element system for each query, Operator Inference learns compact quadratic operators that integrate each trajectory from _t_ = 4 to 20 in tens of milliseconds on your personal device. Changing parameters updates the trajectory in place and reconstructs the flow field in real time.
+
+The training data come from two versions of the detailed simulation. The high-fidelity (HF) model uses a finer mesh and a smaller time step. The low-fidelity (LF) model uses a coarser mesh and a larger time step, which makes it 20 times cheaper to run. Multifidelity (MF) training combines a few HF trajectories with a larger number of LF trajectories, which cover more inlet conditions and later times.
+
+In the panels, HF FOM is the high-fidelity reference. HF OpInf is trained only on HF data, and MF-OpInf is trained on both HF and LF data. Alloc 1 and Alloc 2 are two ways to allocate the same training budget between HF and LF trajectories.
+
+The fluid enters through the inlet on the left, where a short pulse changes its velocity between _t_ = 2 and 3. The parameter _a_ sets the amplitude of the inlet pulse from -0.225 to 0.225. The position along the channel is _x_, and the velocity magnitude is the speed of the fluid. Velocity magnitude is plotted over _x_ from 0 to 2.2. HF FOM frames load on demand for each value of _a_, enabling both the top panel and Error view across all parameters. In Error view, the lower two panels show the absolute difference in velocity magnitude between each reduced model and HF FOM, in m/s. Playback starts at 1x (10 frames/s, real time) and loops at _t_ = 20, while the speed button switches between 1x and 3x (30 frames/s).
+
+## Model form, training data, and error
+
+We approximate the HF velocity as
+
+$$
+\mathbf{u}(t;a) \approx \overline{\mathbf{u}} + \mathbf{V}\mathbf{z}(t;a),
+$$
+
+where $$\overline{\mathbf{u}}$$ is the mean velocity, the columns of $$\mathbf{V}$$ are the $$k$$ basis vectors, and $$\mathbf{z}(t;a) \in \mathbb{R}^{k}$$ is the reduced state for the inlet pulse amplitude _a_. HF OpInf uses proper orthogonal decomposition (POD) of the HF snapshots to construct the basis, and MF-OpInf uses weighted POD of the HF and LF snapshots. The ROM keeps the quadratic form of the incompressible Navier-Stokes equations,
+
+$$
+\frac{\text{d}}{\text{d}t}\mathbf{z}(t) = \widehat{\mathbf{c}} + \widehat{\mathbf{A}}\mathbf{z}(t) + \widehat{\mathbf{H}}\left[\mathbf{z}(t) \otimes \mathbf{z}(t)\right],
+$$
+
+where $$\widehat{\mathbf{c}} \in \mathbb{R}^{k}$$ is the constant term, $$\widehat{\mathbf{A}} \in \mathbb{R}^{k \times k}$$ is the linear operator, $$\widehat{\mathbf{H}} \in \mathbb{R}^{k \times \binom{k+1}{2}}$$ is the quadratic operator, and $$\otimes$$ is the compact Kronecker product. MF-OpInf learns these operators with a control-variate-based MF least squares objective. The pulse ends before the ROM starts at _t_ = 4, so there is no input term. The parameter _a_ enters only through the initial condition $$\mathbf{z}(4;a) = \mathbf{V}^\top\left(\mathbf{u}(4;a) - \overline{\mathbf{u}}\right)$$, and one set of operators is used for all values of _a_.
+
+HF OpInf trains only on four high-fidelity trajectories up to _t_ = 6. MF-OpInf Alloc 1 pairs three high-fidelity trajectories up to _t_ = 6 with fifteen low-fidelity trajectories up to _t_ = 8. MF-OpInf Alloc 2 pairs four high-fidelity trajectories up to _t_ = 5 with eight low-fidelity trajectories up to _t_ = 10. The three training sets have the same cost, equivalent to 24 s of HF simulation. This includes the flow startup from _t_ = 0 to 4, which is not used for training.
+
+The bottom plot shows the stored Relative error (%) against HF FOM for HF OpInf and the selected MF-OpInf allocation, with the training (4 to 6), validation (6 to 10), and prediction (10 to 20) windows shaded. The relative error at time _t_ is
+
+$$
+\frac{\left\| \mathbf{q}_{\text{HF}}(t;a) - \widetilde{\mathbf{q}}(t;a) \right\|_{L^2}}{\left\| \mathbf{q}_{\text{HF}}(t;a) \right\|_{L^2}},
+$$
+
+where $$\mathbf{q}_{\text{HF}}(t;a)$$ is the HF state, here the velocity, and $$\widetilde{\mathbf{q}}(t;a)$$ is the reconstructed ROM solution. For _t_ from 10 to 20, MF-OpInf Alloc 1 has a lower mean relative error than HF OpInf at values of _a_ that were not used for training, with the same training cost.
+
+The full formulation and results are in our paper, [_Multifidelity Operator Inference for Dynamical Systems_](https://arxiv.org/abs/2611.17503) (AIAA SciTech 2027).
 
 <script src="{{ '/assets/demos/cylinder-wake/cyl.js' | relative_url }}" defer></script>

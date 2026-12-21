@@ -133,7 +133,7 @@ for t in (4.0, 6.0, 10.0, 20.0):
 geo = man["geometry"]
 index.update(
     {
-        "source": {"commit": man["commit"], "notebook": man["notebook"], "preset": man["preset"]},
+        "source": {"commit": man["commit"], "notebook": man["notebook"]},
         "n_nodes": int(n_nodes),
         "state": "Node-major after dof_map: row 2n = u, row 2n+1 = v at node n. x_hat = mean + V q. Speed = hypot(u, v).",
         "quadratic": "dq/dt = c + A q + H s, s[j*(j+1)/2 + i] = q[i] q[j] for 0 <= i <= j < r (order 00, 01, 11, 02, 12, 22, ...).",

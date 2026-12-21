@@ -7,6 +7,7 @@ python -I scripts/cylinder_wake/convert.py demo_shell/cylinder assets/demos/cyli
 python -I scripts/cylinder_wake/check_reference.py demo_shell/cylinder
 node scripts/cylinder_wake/check.mjs
 python -I scripts/cylinder_wake/make_fallback.py demo_shell/cylinder assets/demos/cylinder-wake/fallback.png
+python -I scripts/cylinder_wake/make_card_image.py demo_shell/cylinder assets/img/projects
 ```
 
 ## Notes when updating paper results

@@ -189,8 +189,7 @@
  },
  "source": {
   "commit": "d502dbbddf53d2313f0f8887631a7a67ef8f7ef2",
-  "notebook": "notebooks/nse_mf_opinf.ipynb",
-  "preset": "paper (repository ranks 20/20/8, distinct from PDF)"
+  "notebook": "notebooks/nse_mf_opinf.ipynb"
  },
  "n_nodes": 8024,
  "state": "Node-major after dof_map: row 2n = u, row 2n+1 = v at node n. x_hat = mean + V q. Speed = hypot(u, v).",
