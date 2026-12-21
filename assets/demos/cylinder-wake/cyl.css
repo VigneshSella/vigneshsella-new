@@ -87,11 +87,10 @@
   flex: 1;
   display: flex;
 }
-/* One mark per parameter with a reference solution. --p is the position from 0 to 1; 16px is the thumb width. */
+/* One mark per parameter with a reference solution; cyl.js sets left. */
 .cyl-demo .controls .ticks i {
   position: absolute;
   top: calc(100% + 1px);
-  left: calc(8px + var(--p) * (100% - 16px));
   width: 1px;
   height: 5px;
   background: var(--cyl-text);

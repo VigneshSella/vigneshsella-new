@@ -420,7 +420,9 @@
           hi = Math.max(...ix.params);
         aSlider.min = lo;
         aSlider.max = hi;
-        aTicks.innerHTML = ix.params.map((p) => `<i style="--p: ${(p - lo) / (hi - lo)}"></i>`).join("");
+        // Inline rather than var() inside calc() in cyl.css, which the CSS minifier of the production build breaks.
+        // 16px is the thumb width.
+        aTicks.innerHTML = ix.params.map((p) => `<i style="left: calc(8px + ${(p - lo) / (hi - lo)} * (100% - 16px))"></i>`).join("");
         showParam(ix.params[ix.ref_param_index]);
         resize();
       });
