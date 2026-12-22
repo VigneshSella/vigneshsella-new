@@ -263,11 +263,13 @@
   }
 
   // ------------------------------------------------------------------ viewer
-  const ML = 48,
-    MR = 12; // shared plot left/right margins (aligned with --cyl-ml in cyl.css)
+  // Shared plot left/right margins (aligned with --cyl-ml in cyl.css). On phones the canvases extend 14px into the page gutter.
+  const PHONE = window.matchMedia("(max-width: 575px)");
+  const marginLeft = () => (PHONE.matches ? 26 : 48),
+    MR = 12;
   const SERIF = '"Latin Modern Roman", "CMU Serif", Georgia, "Times New Roman", serif';
   const COLS = { hf_opinf: "#7a6a5c", mf: "#7b68b0" };
-  const NAMES = { hf_opinf: "HF OpInf", mf_opinf_a1: "MF-OpInf Alloc 1", mf_opinf_a2: "MF-OpInf Alloc 2" };
+  const NAMES = { hf_opinf: "HF OpInf", mf: "MF-OpInf" };
 
   const ICON_PLAY = '<svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path fill="currentColor" d="M4 2.5l9 5.5-9 5.5z"/></svg>';
   const ICON_PAUSE =
@@ -351,12 +353,10 @@
       unavailableDrawn[0] = unavailableDrawn[1] = unavailableDrawn[2] = false;
     };
     const updatePanelLabels = () => {
-      const m = alloc(),
-        isErr = viewMode() === "error";
-      const errName = { hf_opinf: "HF OpInf Error", mf_opinf_a1: "MF-OpInf (Alloc 1) Error", mf_opinf_a2: "MF-OpInf (Alloc 2) Error" };
-      if (hfOpInfName) hfOpInfName.textContent = isErr ? errName.hf_opinf : NAMES.hf_opinf;
-      mfName.textContent = isErr ? errName[m] : NAMES[m];
-      mfLegend.textContent = NAMES[m];
+      const suffix = viewMode() === "error" ? " Error" : "";
+      if (hfOpInfName) hfOpInfName.textContent = NAMES.hf_opinf + suffix;
+      mfName.textContent = NAMES.mf + suffix;
+      mfLegend.textContent = NAMES.mf;
     };
     let aVal = 0; // current parameter; the reference solution and errors exist only at index.params
     const aIndex = () => (index ? index.params.findIndex((p) => Math.abs(p - aVal) < 1e-9) : -1);
@@ -519,7 +519,7 @@
         cw = panels[0].clientWidth;
       const box = index.geometry.window,
         aspect = (box[1][1] - box[1][0]) / (box[0][1] - box[0][0]);
-      const m = { l: ML, r: MR, t: 4, b: 6 },
+      const m = { l: marginLeft(), r: MR, t: 4, b: 6 },
         mLast = 34;
       const pw = cw - m.l - m.r,
         ph = Math.round(pw * aspect);
@@ -749,7 +749,9 @@
       if (!index || !layout) return;
       const r = window.devicePixelRatio || 1,
         w = err.clientWidth,
-        h = Math.round(Math.max(170, Math.min(260, w * 0.3)));
+        phone = PHONE.matches,
+        titleH = phone ? 18 : 0, // on phones the axis title is a row above the plot
+        h = Math.round(Math.max(170, Math.min(260, w * 0.3))) + titleH;
       if (err.width !== Math.round(w * r) || err.height !== Math.round(h * r)) {
         err.width = Math.round(w * r);
         err.height = Math.round(h * r);
@@ -762,7 +764,7 @@
         c = ink();
       g.setTransform(r, 0, 0, r, 0, 0);
       g.clearRect(0, 0, w, h);
-      const m = { l: ML, r: MR, t: 20, b: 36 };
+      const m = { l: marginLeft(), r: MR, t: 20 + titleH, b: 36 };
       const X = (t) => m.l + ((t - T0) / (T1 - T0)) * (w - m.l - m.r);
       const a = aIndex(),
         et = index.error_times,
@@ -823,12 +825,17 @@
         g.stroke();
         g.fillText(String(+v.toFixed(2)), m.l - 6, Y(v));
       }
-      g.save();
-      g.translate(13, (m.t + h - m.b) / 2);
-      g.rotate(-Math.PI / 2);
-      g.textAlign = "center";
-      g.fillText("Relative error (%)", 0, 0);
-      g.restore();
+      if (phone) {
+        g.textAlign = "left";
+        g.fillText("Relative error (%)", m.l, 8);
+      } else {
+        g.save();
+        g.translate(13, (m.t + h - m.b) / 2);
+        g.rotate(-Math.PI / 2);
+        g.textAlign = "center";
+        g.fillText("Relative error (%)", 0, 0);
+        g.restore();
+      }
       for (const [k, col, lw] of curves) {
         const E = D.models[k].errors;
         g.strokeStyle = col;

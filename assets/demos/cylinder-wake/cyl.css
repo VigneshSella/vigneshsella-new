@@ -107,22 +107,13 @@
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
-.cyl-demo fieldset {
+.cyl-demo .view {
   display: inline-flex;
   align-items: center;
   gap: 0.6rem;
-  margin: 0;
-  padding: 0;
-  border: 0;
 }
-.cyl-demo legend {
-  float: left;
-  width: auto;
-  margin: 0 0.15rem 0 0;
-  padding: 0;
-  font-size: inherit;
-  line-height: 1.2;
-  color: var(--cyl-light);
+.cyl-demo .view .group {
+  margin-right: 0.15rem;
 }
 .cyl-demo input[type="radio"] {
   margin: 0;
@@ -202,6 +193,24 @@
   display: none;
   width: 100%;
   height: auto;
+}
+/* Phones: the axis labels sit in the page gutter so the plots are centered. Keep the width in step with PHONE in cyl.js. */
+@media (max-width: 575px) {
+  .cyl-demo {
+    --cyl-ml: 12px;
+  }
+  .cyl-demo canvas {
+    width: calc(100% + 14px);
+    margin-left: -14px;
+  }
+  .cyl-demo figcaption {
+    font-size: 0.88rem;
+    column-gap: 0.5rem;
+  }
+  .cyl-demo figcaption .source,
+  .cyl-demo figcaption .source span {
+    font-size: 0.75rem;
+  }
 }
 @media (max-width: 359px) {
   .cyl-demo .cyl-live {

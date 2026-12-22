@@ -20,7 +20,7 @@ Flow moves left to right, colored by speed (yellow is fast, dark purple is slow)
     <figure class="reference"><figcaption><span>Reference solution</span><span class="source">computed offline</span></figcaption><canvas class="field" data-model="hf"></canvas></figure>
     <div class="category">Reduced-order models (ROMs)</div>
     <figure><figcaption><span class="hf-opinf-name">HF OpInf</span><span class="source">computed live in your browser<span class="ms-hf"></span></span></figcaption><canvas class="field" data-model="hf_opinf"></canvas></figure>
-    <figure><figcaption><span class="mf-name">MF-OpInf Alloc 1</span><span class="source">computed live in your browser<span class="ms-mf"></span></span></figcaption><canvas class="field" data-model="mf"></canvas></figure>
+    <figure><figcaption><span class="mf-name">MF-OpInf</span><span class="source">computed live in your browser<span class="ms-mf"></span></span></figcaption><canvas class="field" data-model="mf"></canvas></figure>
     <canvas class="cbar"></canvas>
     <div class="controls">
       <button type="button" class="b-play" aria-label="Play" aria-pressed="false" title="Play"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path fill="currentColor" d="M4 2.5l9 5.5-9 5.5z"/></svg></button>
@@ -28,17 +28,17 @@ Flow moves left to right, colored by speed (yellow is fast, dark purple is slow)
       <label class="time"><i>t</i> <input type="range" name="t" min="0" max="160" step="1" value="60" aria-label="t"> <output class="v-t">10.0</output></label>
       <label class="param"><span class="group">Inlet flow</span> weaker <span class="track"><input type="range" name="a" min="-0.225" max="0.225" step="0.001" value="0.15" aria-label="Inlet pulse amplitude a" autocomplete="off"><span class="ticks" aria-hidden="true"></span></span> stronger</label>
       <label><span class="group">MF-OpInf</span> <select name="alloc" autocomplete="off"><option value="mf_opinf_a1" selected>Alloc 1</option><option value="mf_opinf_a2">Alloc 2</option></select></label>
-      <fieldset>
-        <legend>View</legend>
+      <div class="view" role="radiogroup" aria-label="View">
+        <span class="group">View</span>
         <label><input type="radio" name="view" value="field" checked> Field</label>
         <label><input type="radio" name="view" value="error"> Error</label>
-      </fieldset>
+      </div>
       <span class="status" aria-live="polite"></span>
     </div>
     <canvas class="err"></canvas>
     <div class="legend">
       <span><i style="border-color: #7a6a5c"></i><span class="hf-legend">HF OpInf</span> <span class="e-val e-hf"></span></span>
-      <span><i class="key-mf" style="border-color: #7b68b0"></i><span class="mf-legend">MF-OpInf Alloc 1</span> <span class="e-val e-mf"></span></span>
+      <span><i class="key-mf" style="border-color: #7b68b0"></i><span class="mf-legend">MF-OpInf</span> <span class="e-val e-mf"></span></span>
     </div>
   </div>
   <img
