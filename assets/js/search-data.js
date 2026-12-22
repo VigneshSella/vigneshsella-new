@@ -145,7 +145,7 @@ ninja.data = [{
               window.location.href = "/projects/nytrox-rocket/";
             },},{id: "projects-automating-scientific-knowledge-extraction-and-modeling-askem",
           title: 'Automating Scientific Knowledge Extraction and Modeling (ASKEM)',
-          description: "DARPA&#39;s ASKEM program: AI tools to create, sustain, and enhance complex models and simulators. Built and tested the Python backend for PyCIEMSS using ODE-based climate and COVID-19 epidemiology models.",
+          description: "I tested PyCIEMSS, an open-source library for causal and probabilistic reasoning about dynamical systems, using climate and COVID-19 models.",
           section: "Projects",handler: () => {
               window.location.href = "/projects/darpa-askem/";
             },},{id: "projects-live-simulation-of-flow-past-a-cylinder",
